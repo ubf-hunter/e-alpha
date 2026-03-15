@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mkdir -p docs)",
+      "Bash(mv interface.html ui1.jpeg ui2.jpeg docs/)",
+      "Bash(npx create-expo-app@latest e-alpha-temp --template blank-typescript)",
+      "Bash(cp -r e-alpha-temp/* e-alpha-temp/.* e-alpha/)",
+      "Bash(rm -rf e-alpha-temp)",
+      "Bash(npx expo:*)",
+      "Bash(npm install:*)",
+      "Bash(mkdir -p app/\"\\(tabs\\)\" src/lib src/types src/hooks src/contexts src/components/common src/components/onboarding src/components/dashboard src/components/correction src/constants assets/images assets/flags supabase)",
+      "Bash(rm -f App.tsx index.ts)",
+      "Bash(taskkill /F /IM node.exe)",
+      "mcp__Claude_Preview__preview_start",
+      "Bash(netstat -ano)",
+      "Bash(taskkill //PID 16900 //F)",
+      "Bash(taskkill //PID 19360 //F)",
+      "Bash(ls \"D:/Rafiki/AlphaCenter/e-alpha/node_modules/.bin/expo\"*)"
+    ]
+  }
+}

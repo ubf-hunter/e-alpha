@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Correction AI — API</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --accent: #7c3aed;
+    --accent2: #06b6d4;
+    --success: #10b981;
+    --error: #ef4444;
+    --warn: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --code-bg: #0d0d1a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 260px 1fr;
+  }
+
+  /* ── SIDEBAR ── */
+  nav {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 28px 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .logo {
+    padding: 0 24px 28px;
+    border-bottom: 1px solid var(--border);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--accent); }
+  nav ul { list-style: none; padding: 16px 0; }
+  nav li a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 24px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    transition: all .15s;
+    border-left: 2px solid transparent;
+  }
+  nav li a:hover, nav li a.active {
+    color: var(--text);
+    border-left-color: var(--accent);
+    background: rgba(124,58,237,.07);
+  }
+  nav .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--muted);
+    padding: 18px 24px 6px;
+    text-transform: uppercase;
+  }
+  .badge {
+    font-size: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 700;
+    margin-left: auto;
+  }
+  .badge.get { background: rgba(6,182,212,.15); color: var(--accent2); }
+  .badge.post { background: rgba(124,58,237,.15); color: #a78bfa; }
+
+  /* ── MAIN ── */
+  main { padding: 40px 48px; max-width: 960px; }
+  section { margin-bottom: 64px; scroll-margin-top: 24px; }
+
+  h1 { font-size: 32px; font-weight: 800; letter-spacing: -1px; margin-bottom: 8px; }
+  h1 span { color: var(--accent); }
+  h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 16px; }
+  p { font-size: 14px; line-height: 1.8; color: #94a3b8; margin-bottom: 12px; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 700;
+  }
+  .pill.v { background: rgba(16,185,129,.15); color: var(--success); border: 1px solid rgba(16,185,129,.25); }
+  .pill.model { background: rgba(124,58,237,.15); color: #a78bfa; border: 1px solid rgba(124,58,237,.25); }
+
+  .hero-meta { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0 32px; }
+
+  /* ── ENDPOINT CARD ── */
+  .endpoint {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+  .endpoint-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .method {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+    min-width: 48px;
+    text-align: center;
+  }
+  .method.get { background: rgba(6,182,212,.15); color: var(--accent2); }
+  .method.post { background: rgba(124,58,237,.15); color: #a78bfa; }
+  .path { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; }
+  .desc { font-size: 13px; color: var(--muted); margin-left: auto; }
+
+  .endpoint-body { padding: 20px; display: none; }
+  .endpoint-body.open { display: block; }
+
+  /* ── PARAMS TABLE ── */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 16px; }
+  th { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 12px; border-bottom: 1px solid rgba(30,30,46,.6); vertical-align: top; }
+  td:first-child { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent2); }
+  .req { color: var(--error); font-size: 10px; font-weight: 700; margin-left: 4px; }
+  .opt { color: var(--muted); font-size: 10px; font-weight: 700; margin-left: 4px; }
+  .type { background: var(--code-bg); color: #94a3b8; font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
+
+  /* ── CODE BLOCK ── */
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 12px 0;
+  }
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .copy-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+  pre {
+    padding: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    overflow-x: auto;
+    color: #c4b5fd;
+  }
+  .k { color: #f472b6; }
+  .s { color: #86efac; }
+  .c { color: var(--muted); font-style: italic; }
+  .n { color: var(--accent2); }
+
+  /* ── TESTER ── */
+  .tester {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-top: 8px;
+  }
+  .tester h3 { font-size: 13px; font-weight: 700; margin-bottom: 16px; letter-spacing: 0.5px; color: var(--text); }
+  .field { margin-bottom: 14px; }
+  label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; }
+  input[type="text"], input[type="url"] {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    padding: 9px 12px;
+    transition: border-color .15s;
+  }
+  input:focus { outline: none; border-color: var(--accent); }
+  input[type="file"] {
+    display: none;
+  }
+  .file-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--muted);
+    transition: all .15s;
+  }
+  .file-label:hover { border-color: var(--accent); color: var(--text); }
+  .file-label.has-file { border-style: solid; border-color: var(--success); color: var(--success); }
+  .send-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent);
+    color: white;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 10px 24px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .2s;
+    letter-spacing: 0.5px;
+  }
+  .send-btn:hover { background: #6d28d9; transform: translateY(-1px); }
+  .send-btn:disabled { background: var(--muted); cursor: not-allowed; transform: none; }
+
+  /* ── RESPONSE ── */
+  .response-box {
+    margin-top: 16px;
+    display: none;
+  }
+  .response-box.visible { display: block; }
+  .res-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-radius: 8px 8px 0 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    border-bottom: none;
+  }
+  .res-header.ok { background: rgba(16,185,129,.1); color: var(--success); }
+  .res-header.err { background: rgba(239,68,68,.1); color: var(--error); }
+  .res-header.loading { background: rgba(245,158,11,.08); color: var(--warn); }
+  .res-body {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    padding: 14px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    max-height: 320px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    color: #94a3b8;
+  }
+  .download-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(16,185,129,.15);
+    color: var(--success);
+    border: 1px solid rgba(16,185,129,.3);
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 8px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-decoration: none;
+    margin-top: 10px;
+    transition: all .15s;
+  }
+  .download-btn:hover { background: rgba(16,185,129,.25); }
+
+  .spinner {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(245,158,11,.3);
+    border-top-color: var(--warn);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── JSON SCHEMA ── */
+  .schema-toggle {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 0;
+    margin-bottom: 8px;
+  }
+  .schema-toggle:hover { text-decoration: underline; }
+
+  /* ── ERRORS ── */
+  .errors-table td:first-child { color: var(--error); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── Divider ── */
+  hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav>
+  <div class="logo">Correction<span>AI</span></div>
+  <div class="section-label">Général</div>
+  <ul>
+    <li><a href="#overview" class="active">👁 Vue d'ensemble</a></li>
+    <li><a href="#auth">🔑 Authentification</a></li>
+  </ul>
+  <div class="section-label">Endpoints</div>
+  <ul>
+    <li><a href="#health">Santé <span class="badge get">GET</span></a></li>
+    <li><a href="#corriger">Corriger <span class="badge post">POST</span></a></li>
+  </ul>
+  <div class="section-label">Références</div>
+  <ul>
+    <li><a href="#response-schema">📄 Schéma JSON</a></li>
+    <li><a href="#errors">⚠️ Codes d'erreur</a></li>
+  </ul>
+</nav>
+
+<!-- MAIN -->
+<main>
+
+  <!-- OVERVIEW -->
+  <section id="overview">
+    <h1>API <span>Correction</span> AI</h1>
+    <p>Service de correction automatique de copies scolaires. OCR via Google Cloud Vision, analyse et notation via Gemini 3 Pro.</p>
+    <div class="hero-meta">
+      <span class="pill v">✓ Opérationnel</span>
+      <span class="pill model">gemini-3-pro-preview</span>
+      <span class="pill model">Vision API</span>
+    </div>
+    <div class="code-block">
+      <div class="code-header">Base URL<button class="copy-btn" onclick="copyText(this,'https://stevesoft-scarface-correcteur-copie.hf.space/')">copy</button></div>
+      <pre>https://<span class="n">stevesoft-scarface-correcteur-copie</span>.hf.space</pre>
+    </div>
+    <p style="font-size:12px; color:var(--warn);">⚠ Remplacez <code style="background:var(--code-bg);padding:2px 6px;border-radius:4px;font-size:11px;">votre-app.hf.space</code> par l'URL Hugging Face de votre espace.</p>
+  </section>
+
+  <!-- AUTH -->
+  <section id="auth">
+    <h2>🔑 Authentification</h2>
+    <p>Aucune clé API côté client n'est requise. Les secrets sont injectés directement dans l'espace Hugging Face via <strong>Settings → Secrets</strong>.</p>
+    <table>
+      <thead><tr><th>Variable</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td>GEMINI_API_KEY</td><td>Clé Google AI Studio</td></tr>
+        <tr><td>GOOGLE_APPLICATION_CREDENTIALS</td><td>JSON complet des credentials GCP (Vision API)</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- HEALTH -->
+  <section id="health">
+    <h2>Endpoints</h2>
+    <div class="endpoint">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method get">GET</span>
+        <span class="path">/health</span>
+        <span class="desc">Statut des services</span>
+        <span style="color:var(--muted);font-size:18px;margin-left:auto">›</span>
+      </div>
+      <div class="endpoint-body">
+        <p>Retourne l'état de disponibilité des APIs Google. Code <code>200</code> si tout est OK, <code>503</code> si un service est absent.</p>
+        <div class="code-block">
+          <div class="code-header">Réponse 200<button class="copy-btn" onclick="copyBlock(this)">copy</button></div>
+          <pre>{
+  <span class="k">"status"</span>: <span class="s">"ok"</span>,
+  <span class="k">"services"</span>: {
+    <span class="k">"vision_api"</span>: <span class="s">"ok"</span>,
+    <span class="k">"gemini_api"</span>: <span class="s">"ok"</span>
+  },
+  <span class="k">"model"</span>: <span class="s">"gemini-3-pro-preview"</span>,
+  <span class="k">"timestamp"</span>: <span class="s">"2025-01-01T12:00:00Z"</span>
+}</pre>
+        </div>
+
+        <!-- TESTER -->
+        <div class="tester">
+          <h3>🧪 TESTER</h3>
+          <div class="field">
+            <label>URL de base</label>
+            <input type="url" id="base-url-health" placeholder="https://votre-app.hf.space">
+          </div>
+          <button class="send-btn" onclick="testHealth()">▶ Envoyer</button>
+          <div class="response-box" id="resp-health">
+            <div class="res-header" id="resp-health-status"></div>
+            <div class="res-body" id="resp-health-body"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CORRIGER -->
+    <div class="endpoint" id="corriger">
+      <div class="endpoint-header" onclick="toggle(this)">
+        <span class="method post">POST</span>
+        <span class="path">/corriger</span>
+        <span class="desc">Corriger une copie</span>
+        <span style="color:var(--muted);font-size:18px;margin-left:auto">›</span>
+      </div>
+      <div class="endpoint-body">
+        <p>Envoie le sujet (PDF) et les images de la copie. Retourne un PDF de correction complet avec note, appréciation, et détail par question.</p>
+
+        <p style="font-size:12px; color:var(--muted);">Content-Type : <code style="background:var(--code-bg);padding:2px 5px;border-radius:4px;">multipart/form-data</code></p>
+
+        <h3 style="font-size:12px;font-weight:700;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin:16px 0 8px;">Paramètres</h3>
+        <table>
+          <thead><tr><th>Champ</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>epreuve_pdf<span class="req">*</span></td>
+              <td><span class="type">file/pdf</span></td>
+              <td>PDF du sujet / de l'épreuve</td>
+            </tr>
+            <tr>
+              <td>images_copie<span class="req">*</span></td>
+              <td><span class="type">file[]</span></td>
+              <td>Images de la copie (JPEG, PNG, WEBP). Répétable. Max 30 images × 20 Mo.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="code-block">
+          <div class="code-header">Exemple cURL<button class="copy-btn" onclick="copyBlock(this)">copy</button></div>
+          <pre><span class="k">curl</span> -X POST https://votre-app.hf.space/corriger \
+  -F <span class="s">"epreuve_pdf=@sujet.pdf"</span> \
+  -F <span class="s">"images_copie=@page1.jpg"</span> \
+  -F <span class="s">"images_copie=@page2.jpg"</span> \
+  --output correction.pdf</pre>
+        </div>
+
+        <div class="code-block">
+          <div class="code-header">Exemple JavaScript<button class="copy-btn" onclick="copyBlock(this)">copy</button></div>
+          <pre><span class="k">const</span> form = <span class="k">new</span> <span class="n">FormData</span>();
+form.append(<span class="s">'epreuve_pdf'</span>, pdfFile);
+images.forEach(img => form.append(<span class="s">'images_copie'</span>, img));
+
+<span class="k">const</span> res = <span class="k">await</span> fetch(<span class="s">'https://votre-app.hf.space/corriger'</span>, {
+  method: <span class="s">'POST'</span>, body: form
+});
+<span class="k">const</span> blob = <span class="k">await</span> res.blob();  <span class="c">// PDF de correction</span></pre>
+        </div>
+
+        <p style="font-size:12px;color:var(--muted);">✅ Réponse : <code style="background:var(--code-bg);padding:2px 5px;border-radius:4px;">application/pdf</code> en pièce jointe.</p>
+
+        <!-- TESTER CORRIGER -->
+        <div class="tester">
+          <h3>🧪 TESTER</h3>
+          <div class="field">
+            <label>URL de base</label>
+            <input type="url" id="base-url-corriger" placeholder="https://votre-app.hf.space">
+          </div>
+          <div class="field">
+            <label>PDF du sujet <span class="req">*</span></label>
+            <label class="file-label" id="label-pdf" for="input-pdf">
+              📄 <span id="pdf-name">Choisir un fichier PDF</span>
+            </label>
+            <input type="file" id="input-pdf" accept=".pdf" onchange="fileSelected('input-pdf','label-pdf','pdf-name')">
+          </div>
+          <div class="field">
+            <label>Images de la copie <span class="req">*</span></label>
+            <label class="file-label" id="label-imgs" for="input-imgs">
+              🖼 <span id="imgs-name">Choisir des images (JPEG, PNG…)</span>
+            </label>
+            <input type="file" id="input-imgs" accept="image/*" multiple onchange="fileSelected('input-imgs','label-imgs','imgs-name',true)">
+          </div>
+          <button class="send-btn" id="btn-correct" onclick="testCorrection()">▶ Envoyer &amp; Corriger</button>
+          <div class="response-box" id="resp-corriger">
+            <div class="res-header" id="resp-corriger-status"></div>
+            <div class="res-body" id="resp-corriger-body"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- SCHEMA JSON -->
+  <section id="response-schema">
+    <h2>📄 Schéma de réponse Gemini</h2>
+    <p>Structure JSON retournée par le modèle (intégrée dans le PDF de correction).</p>
+    <div class="code-block">
+      <div class="code-header">schema<button class="copy-btn" onclick="copyBlock(this)">copy</button></div>
+      <pre>{
+  <span class="k">"note_totale"</span>:        <span class="s">"15/20"</span>,
+  <span class="k">"note_numerique"</span>:     <span class="n">15.0</span>,
+  <span class="k">"appreciation"</span>:       <span class="s">"Bien"</span>,
+  <span class="k">"commentaire_general"</span>: <span class="s">"Bonne maîtrise globale…"</span>,
+  <span class="k">"points_forts"</span>:        [<span class="s">"Raisonnement clair"</span>],
+  <span class="k">"points_amelioration"</span>: [<span class="s">"Développer les justifications"</span>],
+  <span class="k">"conseil_revision"</span>:    <span class="s">"Revoir le chapitre 3…"</span>,
+  <span class="k">"questions"</span>: [
+    {
+      <span class="k">"numero"</span>:             <span class="n">1</span>,
+      <span class="k">"intitule"</span>:           <span class="s">"Définir X"</span>,
+      <span class="k">"points_attribues"</span>:   <span class="n">3.5</span>,
+      <span class="k">"points_max"</span>:         <span class="n">4</span>,
+      <span class="k">"est_correct"</span>:        <span class="n">false</span>,
+      <span class="k">"partiellement_correct"</span>: <span class="n">true</span>,
+      <span class="k">"commentaire"</span>:        <span class="s">"Définition incomplète…"</span>,
+      <span class="k">"erreurs"</span>:            [<span class="s">"Oubli de la condition X"</span>],
+      <span class="k">"points_positifs"</span>:    [<span class="s">"Bonne structure"</span>]
+    }
+  ]
+}</pre>
+    </div>
+  </section>
+
+  <!-- ERRORS -->
+  <section id="errors">
+    <h2>⚠️ Codes d'erreur</h2>
+    <table class="errors-table">
+      <thead><tr><th>Code</th><th>Raison</th></tr></thead>
+      <tbody>
+        <tr><td>400</td><td>Paramètres manquants ou mal formés</td></tr>
+        <tr><td>413</td><td>Fichier trop volumineux (> 20 Mo)</td></tr>
+        <tr><td>422</td><td>Validation échouée (type MIME, PDF corrompu, OCR vide…)</td></tr>
+        <tr><td>502</td><td>Erreur API externe (Vision / Gemini)</td></tr>
+        <tr><td>503</td><td>Service non configuré (secrets manquants)</td></tr>
+        <tr><td>500</td><td>Erreur interne inattendue</td></tr>
+      </tbody>
+    </table>
+    <div class="code-block">
+      <div class="code-header">Format d'erreur</div>
+      <pre>{
+  <span class="k">"success"</span>: <span class="n">false</span>,
+  <span class="k">"erreur"</span>:  <span class="s">"Message lisible"</span>,
+  <span class="k">"details"</span>: <span class="s">"Traceback optionnel (erreurs 5xx)"</span>
+}</pre>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// ── TOGGLE ENDPOINT ──────────────────────────────────────────
+function toggle(header) {
+  const body = header.nextElementSibling;
+  const arrow = header.querySelector('span:last-child');
+  const open = body.classList.toggle('open');
+  arrow.textContent = open ? '⌄' : '›';
+  // active link
+  const id = header.closest('.endpoint').id || header.closest('section').id;
+  document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+  const link = document.querySelector(`nav a[href="#${id}"]`);
+  if (link) link.classList.add('active');
+}
+
+// ── COPY ─────────────────────────────────────────────────────
+function copyText(btn, text) {
+  navigator.clipboard.writeText(text);
+  const orig = btn.textContent;
+  btn.textContent = '✓';
+  setTimeout(() => btn.textContent = orig, 1500);
+}
+function copyBlock(btn) {
+  const text = btn.closest('.code-block').querySelector('pre').innerText;
+  copyText(btn, text);
+}
+
+// ── FILE INPUT ───────────────────────────────────────────────
+function fileSelected(inputId, labelId, nameId, multi = false) {
+  const input = document.getElementById(inputId);
+  const label = document.getElementById(labelId);
+  const nameEl = document.getElementById(nameId);
+  if (input.files.length === 0) return;
+  if (multi) {
+    nameEl.textContent = `${input.files.length} fichier(s) sélectionné(s)`;
+  } else {
+    nameEl.textContent = input.files[0].name;
+  }
+  label.classList.add('has-file');
+}
+
+// ── GET /health ──────────────────────────────────────────────
+async function testHealth() {
+  const base = document.getElementById('base-url-health').value.trim().replace(/\/$/, '');
+  if (!base) { alert('Entrez une URL de base.'); return; }
+  showLoading('resp-health', 'GET /health');
+  try {
+    const res = await fetch(`${base}/health`);
+    const json = await res.json();
+    showResult('resp-health', res.ok, res.status, JSON.stringify(json, null, 2));
+  } catch (e) {
+    showResult('resp-health', false, 'ERR', e.message);
+  }
+}
+
+// ── POST /corriger ───────────────────────────────────────────
+async function testCorrection() {
+  const base = document.getElementById('base-url-corriger').value.trim().replace(/\/$/, '');
+  const pdf = document.getElementById('input-pdf').files[0];
+  const imgs = document.getElementById('input-imgs').files;
+  if (!base) { alert('Entrez une URL de base.'); return; }
+  if (!pdf) { alert('Sélectionnez un PDF.'); return; }
+  if (!imgs.length) { alert('Sélectionnez au moins une image.'); return; }
+
+  const btn = document.getElementById('btn-correct');
+  btn.disabled = true;
+  btn.textContent = '⏳ Traitement en cours…';
+  showLoading('resp-corriger', 'POST /corriger');
+
+  try {
+    const form = new FormData();
+    form.append('epreuve_pdf', pdf);
+    for (const img of imgs) form.append('images_copie', img);
+
+    const res = await fetch(`${base}/corriger`, { method: 'POST', body: form });
+
+    if (res.ok) {
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const box = document.getElementById('resp-corriger');
+      box.classList.add('visible');
+      document.getElementById('resp-corriger-status').className = 'res-header ok';
+      document.getElementById('resp-corriger-status').innerHTML = `✅ ${res.status} — PDF de correction généré`;
+      document.getElementById('resp-corriger-body').innerHTML =
+        `<a class="download-btn" href="${url}" download="correction.pdf">⬇ Télécharger correction.pdf</a>`;
+    } else {
+      const json = await res.json().catch(() => ({ erreur: res.statusText }));
+      showResult('resp-corriger', false, res.status, JSON.stringify(json, null, 2));
+    }
+  } catch (e) {
+    showResult('resp-corriger', false, 'ERR', e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '▶ Envoyer & Corriger';
+  }
+}
+
+// ── HELPERS ──────────────────────────────────────────────────
+function showLoading(id, label) {
+  const box = document.getElementById(id);
+  box.classList.add('visible');
+  document.getElementById(`${id}-status`).className = 'res-header loading';
+  document.getElementById(`${id}-status`).innerHTML =
+    `<div class="spinner"></div> Appel vers ${label}…`;
+  document.getElementById(`${id}-body`).textContent = '';
+}
+
+function showResult(id, ok, status, body) {
+  const box = document.getElementById(id);
+  box.classList.add('visible');
+  const hdr = document.getElementById(`${id}-status`);
+  const bdy = document.getElementById(`${id}-body`);
+  hdr.className = `res-header ${ok ? 'ok' : 'err'}`;
+  hdr.textContent = `${ok ? '✅' : '❌'} ${status}`;
+  bdy.textContent = body;
+}
+
+// ── NAV SMOOTH ───────────────────────────────────────────────
+document.querySelectorAll('nav a').forEach(a => {
+  a.addEventListener('click', function(e) {
+    document.querySelectorAll('nav a').forEach(x => x.classList.remove('active'));
+    this.classList.add('active');
+    const id = this.getAttribute('href').slice(1);
+    const target = document.getElementById(id);
+    if (target) {
+      // auto-ouvrir l'endpoint si c'est un endpoint fermé
+      const ep = target.querySelector?.('.endpoint-header');
+      if (ep && !ep.nextElementSibling.classList.contains('open')) ep.click();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+});
+</script>
+</body>
+</html>
