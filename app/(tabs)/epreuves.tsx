@@ -8,7 +8,9 @@ import {
   Alert,
   Platform,
 } from "react-native";
+import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
@@ -18,6 +20,7 @@ import { useLanguage } from "../../src/contexts/LanguageContext";
 import { useCorrection } from "../../src/hooks/useCorrection";
 import { LoadingSpinner } from "../../src/components/common/LoadingSpinner";
 import { ProgressBar } from "../../src/components/common/ProgressBar";
+import { PressableScale } from "../../src/components/common/PressableScale";
 
 interface FileInfo {
   uri: string;
@@ -384,24 +387,78 @@ export default function ExamsScreen() {
   }
 
   // IDLE STATE - Main upload form
+  const step1Done = !!examPdf;
+  const step2Done = studentImages.length > 0;
+
   return (
     <View style={{ flex: 1, backgroundColor: COLORS.gray100 }}>
       {/* Header */}
-      <View
+      <LinearGradient
+        colors={[COLORS.navy, COLORS.navy700]}
         style={{
           paddingTop: insets.top + 10,
           paddingHorizontal: 20,
-          paddingBottom: 20,
-          backgroundColor: COLORS.navy,
+          paddingBottom: 24,
         }}
       >
-        <Text style={{ fontSize: 24, fontWeight: "800", color: COLORS.white }}>
-          {t("aiCorrection")}
-        </Text>
-        <Text style={{ fontSize: 14, color: COLORS.gray400, marginTop: 4 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+          <Text style={{ fontSize: 26, fontWeight: "800", color: COLORS.white }}>
+            {t("aiCorrection")}
+          </Text>
+          <PressableScale
+            onPress={() => router.push("/history")}
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 4,
+              backgroundColor: "rgba(255,255,255,0.1)",
+              borderRadius: 10,
+              paddingHorizontal: 12,
+              paddingVertical: 6,
+            }}
+          >
+            <Ionicons name="time-outline" size={16} color={COLORS.white} />
+            <Text style={{ fontSize: 12, fontWeight: "600", color: COLORS.white }}>{t("correctionHistory")}</Text>
+          </PressableScale>
+        </View>
+        <Text style={{ fontSize: 14, color: COLORS.gray400, marginTop: 6 }}>
           Soumettez vos copies pour une correction automatique par IA
         </Text>
-      </View>
+
+        {/* Step progress indicator */}
+        <View style={{ flexDirection: "row", marginTop: 18, gap: 8 }}>
+          {[
+            { num: 1, done: step1Done, label: "Sujet" },
+            { num: 2, done: step2Done, label: "Copies" },
+            { num: 3, done: false, label: "Envoyer" },
+          ].map((step, i) => (
+            <View key={i} style={{ flex: 1, flexDirection: "row", alignItems: "center" }}>
+              <View
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 14,
+                  backgroundColor: step.done ? COLORS.orange : "rgba(255,255,255,0.12)",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  marginRight: 6,
+                }}
+              >
+                {step.done ? (
+                  <Ionicons name="checkmark" size={16} color={COLORS.white} />
+                ) : (
+                  <Text style={{ fontSize: 12, fontWeight: "700", color: step.done ? COLORS.white : COLORS.gray400 }}>
+                    {step.num}
+                  </Text>
+                )}
+              </View>
+              <Text style={{ fontSize: 12, color: step.done ? COLORS.white : COLORS.gray400, fontWeight: "600" }}>
+                {step.label}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </LinearGradient>
 
       <ScrollView
         style={{ flex: 1 }}
@@ -409,18 +466,30 @@ export default function ExamsScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* Step 1: Upload Exam PDF */}
-        <Text
-          style={{
-            fontSize: 16,
-            fontWeight: "700",
-            color: COLORS.navy,
-            marginBottom: 10,
-          }}
-        >
-          1. {t("uploadExam")}
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 12 }}>
+          <View
+            style={{
+              width: 24,
+              height: 24,
+              borderRadius: 12,
+              backgroundColor: step1Done ? "#22c55e" : COLORS.orange,
+              justifyContent: "center",
+              alignItems: "center",
+              marginRight: 8,
+            }}
+          >
+            {step1Done ? (
+              <Ionicons name="checkmark" size={14} color={COLORS.white} />
+            ) : (
+              <Text style={{ fontSize: 12, fontWeight: "700", color: COLORS.white }}>1</Text>
+            )}
+          </View>
+          <Text style={{ fontSize: 16, fontWeight: "700", color: COLORS.navy }}>
+            {t("uploadExam")}
+          </Text>
+        </View>
 
-        <TouchableOpacity
+        <PressableScale
           onPress={pickExamPdf}
           style={{
             backgroundColor: COLORS.white,
@@ -429,65 +498,112 @@ export default function ExamsScreen() {
             alignItems: "center",
             borderWidth: 2,
             borderStyle: "dashed",
-            borderColor: examPdf ? COLORS.orange : "#d1d5db",
+            borderColor: examPdf ? COLORS.orange : "#e5e7eb",
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.04,
+            shadowRadius: 8,
+            elevation: 1,
           }}
         >
           {examPdf ? (
-            <View style={{ alignItems: "center" }}>
-              <Ionicons
-                name="document-text"
-                size={36}
-                color={COLORS.orange}
-              />
+            <View style={{ alignItems: "center", width: "100%" }}>
+              <View
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: 16,
+                  backgroundColor: COLORS.orange50,
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+              >
+                <Ionicons name="document-text" size={30} color={COLORS.orange} />
+              </View>
               <Text
                 style={{
-                  fontSize: 14,
+                  fontSize: 15,
                   fontWeight: "600",
                   color: COLORS.navy,
-                  marginTop: 8,
+                  marginTop: 10,
                   textAlign: "center",
                 }}
                 numberOfLines={2}
               >
                 {examPdf.name}
               </Text>
-              <Text style={{ fontSize: 12, color: COLORS.orange, marginTop: 4 }}>
-                Changer le fichier
-              </Text>
+              <TouchableOpacity onPress={pickExamPdf} style={{ marginTop: 6 }}>
+                <Text style={{ fontSize: 13, color: COLORS.orange, fontWeight: "600" }}>
+                  Changer le fichier
+                </Text>
+              </TouchableOpacity>
             </View>
           ) : (
             <View style={{ alignItems: "center" }}>
-              <Ionicons name="cloud-upload" size={36} color={COLORS.gray400} />
-              <Text
+              <View
                 style={{
-                  fontSize: 14,
-                  color: COLORS.gray500,
-                  marginTop: 8,
+                  width: 56,
+                  height: 56,
+                  borderRadius: 28,
+                  backgroundColor: "#f3f4f6",
+                  justifyContent: "center",
+                  alignItems: "center",
                 }}
               >
+                <Ionicons name="cloud-upload" size={28} color={COLORS.gray400} />
+              </View>
+              <Text style={{ fontSize: 15, color: COLORS.gray500, marginTop: 10, fontWeight: "500" }}>
                 Appuyez pour sélectionner un PDF
               </Text>
-              <Text
-                style={{ fontSize: 12, color: COLORS.gray400, marginTop: 4 }}
-              >
-                Max 20 MB
+              <Text style={{ fontSize: 12, color: COLORS.gray400, marginTop: 4 }}>
+                Format PDF • Max 20 MB
               </Text>
             </View>
           )}
-        </TouchableOpacity>
+        </PressableScale>
 
         {/* Step 2: Upload student images */}
-        <Text
-          style={{
-            fontSize: 16,
-            fontWeight: "700",
-            color: COLORS.navy,
-            marginTop: 24,
-            marginBottom: 10,
-          }}
-        >
-          2. {t("uploadCopies")}
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", marginTop: 28, marginBottom: 12 }}>
+          <View
+            style={{
+              width: 24,
+              height: 24,
+              borderRadius: 12,
+              backgroundColor: step2Done ? "#22c55e" : COLORS.orange,
+              justifyContent: "center",
+              alignItems: "center",
+              marginRight: 8,
+            }}
+          >
+            {step2Done ? (
+              <Ionicons name="checkmark" size={14} color={COLORS.white} />
+            ) : (
+              <Text style={{ fontSize: 12, fontWeight: "700", color: COLORS.white }}>2</Text>
+            )}
+          </View>
+          <Text style={{ fontSize: 16, fontWeight: "700", color: COLORS.navy, flex: 1 }}>
+            {t("uploadCopies")}
+          </Text>
+          {/* Image counter badge */}
+          {studentImages.length > 0 && (
+            <View
+              style={{
+                backgroundColor: COLORS.orange,
+                borderRadius: 12,
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 4,
+              }}
+            >
+              <Ionicons name="images" size={14} color={COLORS.white} />
+              <Text style={{ fontSize: 13, fontWeight: "700", color: COLORS.white }}>
+                {studentImages.length}/30
+              </Text>
+            </View>
+          )}
+        </View>
 
         {/* Image grid */}
         {studentImages.length > 0 && (
@@ -505,9 +621,11 @@ export default function ExamsScreen() {
                 style={{
                   width: 90,
                   height: 90,
-                  borderRadius: 12,
+                  borderRadius: 14,
                   overflow: "hidden",
                   position: "relative",
+                  borderWidth: 1,
+                  borderColor: "#e5e7eb",
                 }}
               >
                 <Image
@@ -515,16 +633,32 @@ export default function ExamsScreen() {
                   style={{ width: "100%", height: "100%" }}
                   resizeMode="cover"
                 />
+                {/* Image number badge */}
+                <View
+                  style={{
+                    position: "absolute",
+                    bottom: 4,
+                    left: 4,
+                    backgroundColor: "rgba(0,0,0,0.6)",
+                    borderRadius: 8,
+                    paddingHorizontal: 6,
+                    paddingVertical: 2,
+                  }}
+                >
+                  <Text style={{ fontSize: 10, color: COLORS.white, fontWeight: "600" }}>
+                    {index + 1}
+                  </Text>
+                </View>
                 <TouchableOpacity
                   onPress={() => removeImage(index)}
                   style={{
                     position: "absolute",
                     top: 4,
                     right: 4,
-                    width: 22,
-                    height: 22,
-                    borderRadius: 11,
-                    backgroundColor: "rgba(0,0,0,0.6)",
+                    width: 24,
+                    height: 24,
+                    borderRadius: 12,
+                    backgroundColor: "rgba(239,68,68,0.9)",
                     justifyContent: "center",
                     alignItems: "center",
                   }}
@@ -537,69 +671,51 @@ export default function ExamsScreen() {
         )}
 
         <View style={{ flexDirection: "row", gap: 10 }}>
-          <TouchableOpacity
+          <PressableScale
             onPress={pickImages}
             style={{
               flex: 1,
               backgroundColor: COLORS.white,
-              borderRadius: 12,
-              padding: 14,
+              borderRadius: 14,
+              padding: 16,
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "center",
               gap: 8,
-              borderWidth: 1,
-              borderColor: "#d1d5db",
+              borderWidth: 1.5,
+              borderColor: "#e5e7eb",
             }}
           >
-            <Ionicons name="images" size={20} color={COLORS.navy} />
-            <Text
-              style={{ fontSize: 13, fontWeight: "600", color: COLORS.navy }}
-            >
+            <Ionicons name="images" size={20} color={COLORS.orange} />
+            <Text style={{ fontSize: 13, fontWeight: "600", color: COLORS.navy }}>
               {t("chooseFromGallery")}
             </Text>
-          </TouchableOpacity>
+          </PressableScale>
 
-          <TouchableOpacity
+          <PressableScale
             onPress={takePhoto}
             style={{
               flex: 1,
               backgroundColor: COLORS.white,
-              borderRadius: 12,
-              padding: 14,
+              borderRadius: 14,
+              padding: 16,
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "center",
               gap: 8,
-              borderWidth: 1,
-              borderColor: "#d1d5db",
+              borderWidth: 1.5,
+              borderColor: "#e5e7eb",
             }}
           >
-            <Ionicons name="camera" size={20} color={COLORS.navy} />
-            <Text
-              style={{ fontSize: 13, fontWeight: "600", color: COLORS.navy }}
-            >
+            <Ionicons name="camera" size={20} color={COLORS.orange} />
+            <Text style={{ fontSize: 13, fontWeight: "600", color: COLORS.navy }}>
               {t("takePhoto")}
             </Text>
-          </TouchableOpacity>
+          </PressableScale>
         </View>
 
-        {studentImages.length > 0 && (
-          <Text
-            style={{
-              fontSize: 13,
-              color: COLORS.gray500,
-              marginTop: 8,
-              textAlign: "center",
-            }}
-          >
-            {studentImages.length} image{studentImages.length > 1 ? "s" : ""}{" "}
-            sélectionnée{studentImages.length > 1 ? "s" : ""} (max 30)
-          </Text>
-        )}
-
         {/* Submit button */}
-        <TouchableOpacity
+        <PressableScale
           onPress={handleSubmit}
           disabled={!examPdf || studentImages.length === 0}
           style={{
@@ -608,21 +724,32 @@ export default function ExamsScreen() {
               examPdf && studentImages.length > 0
                 ? COLORS.orange
                 : COLORS.gray400,
-            borderRadius: 14,
+            borderRadius: 16,
             padding: 18,
             flexDirection: "row",
             justifyContent: "center",
             alignItems: "center",
             gap: 10,
+            shadowColor: examPdf && studentImages.length > 0 ? COLORS.orange : "transparent",
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.3,
+            shadowRadius: 8,
+            elevation: examPdf && studentImages.length > 0 ? 4 : 0,
           }}
         >
           <Ionicons name="sparkles" size={22} color={COLORS.white} />
-          <Text
-            style={{ fontSize: 17, fontWeight: "700", color: COLORS.white }}
-          >
+          <Text style={{ fontSize: 17, fontWeight: "700", color: COLORS.white }}>
             {t("submit")}
           </Text>
-        </TouchableOpacity>
+        </PressableScale>
+
+        {/* Info text */}
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: 16, gap: 6 }}>
+          <Ionicons name="information-circle-outline" size={16} color={COLORS.gray400} />
+          <Text style={{ fontSize: 12, color: COLORS.gray400 }}>
+            La correction prend environ 1-2 minutes
+          </Text>
+        </View>
       </ScrollView>
     </View>
   );

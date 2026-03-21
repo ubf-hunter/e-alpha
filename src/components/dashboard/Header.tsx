@@ -1,17 +1,21 @@
-import React from "react";
+import React, { useState } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COLORS } from "../../constants/theme";
 import { useUser } from "../../contexts/UserContext";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { SideDrawer } from "../common/SideDrawer";
 
 export function Header() {
   const insets = useSafeAreaInsets();
   const { displayName } = useUser();
   const { t } = useLanguage();
+  const [drawerVisible, setDrawerVisible] = useState(false);
 
   return (
+    <>
     <View
       style={{
         paddingTop: insets.top + 10,
@@ -27,11 +31,14 @@ export function Header() {
           alignItems: "center",
         }}
       >
-        <TouchableOpacity>
+        <TouchableOpacity onPress={() => setDrawerVisible(true)}>
           <Ionicons name="menu" size={28} color={COLORS.white} />
         </TouchableOpacity>
-        <TouchableOpacity>
-          <Ionicons name="notifications-outline" size={24} color={COLORS.white} />
+        <TouchableOpacity onPress={() => router.push("/notifications")}>
+          <View style={{ position: "relative" }}>
+            <Ionicons name="notifications-outline" size={24} color={COLORS.white} />
+            <View style={{ position: "absolute", top: -2, right: -2, width: 10, height: 10, borderRadius: 5, backgroundColor: COLORS.orange, borderWidth: 2, borderColor: COLORS.navy }} />
+          </View>
         </TouchableOpacity>
       </View>
 
@@ -45,5 +52,7 @@ export function Header() {
         </Text>
       </View>
     </View>
+    <SideDrawer visible={drawerVisible} onClose={() => setDrawerVisible(false)} />
+    </>
   );
 }

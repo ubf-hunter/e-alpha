@@ -1,123 +1,238 @@
--- ===================================
+-- ============================================
 -- Alpha E-Learning - Supabase Schema
--- ===================================
+-- Run this in your Supabase SQL Editor
+-- ============================================
 
--- Profiles (no auth, uses device-generated ID)
-CREATE TABLE profiles (
+-- Drop existing tables if any (in reverse dependency order)
+DROP VIEW IF EXISTS leaderboard;
+DROP TABLE IF EXISTS challenge_completions CASCADE;
+DROP TABLE IF EXISTS daily_challenges CASCADE;
+DROP TABLE IF EXISTS notifications CASCADE;
+DROP TABLE IF EXISTS exam_centers CASCADE;
+DROP TABLE IF EXISTS correction_history CASCADE;
+DROP TABLE IF EXISTS corrections CASCADE;
+DROP TABLE IF EXISTS user_progress CASCADE;
+DROP TABLE IF EXISTS lesson_contents CASCADE;
+DROP TABLE IF EXISTS lessons CASCADE;
+DROP TABLE IF EXISTS chapters CASCADE;
+DROP TABLE IF EXISTS courses CASCADE;
+DROP TABLE IF EXISTS user_profiles CASCADE;
+DROP TABLE IF EXISTS profiles CASCADE;
+DROP TABLE IF EXISTS schools CASCADE;
+
+-- 0. SCHOOLS
+CREATE TABLE schools (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('college', 'lycee')),
+  city TEXT NOT NULL DEFAULT 'Yaounde',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 1. COURSES
+CREATE TABLE courses (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  icon TEXT NOT NULL,
+  color TEXT NOT NULL,
+  total_chapters INTEGER NOT NULL DEFAULT 0,
+  position INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 2. CHAPTERS
+CREATE TABLE chapters (
+  id TEXT PRIMARY KEY,
+  course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  position INTEGER NOT NULL DEFAULT 0,
+  total_lessons INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 3. LESSONS
+CREATE TABLE lessons (
+  id TEXT PRIMARY KEY,
+  chapter_id TEXT NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  content_type TEXT NOT NULL DEFAULT 'text' CHECK (content_type IN ('text', 'video', 'quiz')),
+  position INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 4. LESSON CONTENT (paragraphs of text)
+CREATE TABLE lesson_contents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+  paragraph TEXT NOT NULL,
+  position INTEGER NOT NULL DEFAULT 0
+);
+
+-- 5. USER PROFILES
+CREATE TABLE user_profiles (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   device_id TEXT UNIQUE NOT NULL,
-  display_name TEXT,
-  language TEXT DEFAULT 'fr' CHECK (language IN ('fr', 'en')),
-  avatar_url TEXT,
-  total_points INT DEFAULT 0,
-  current_streak INT DEFAULT 0,
-  level TEXT DEFAULT 'Préparationnaire',
-  level_progress INT DEFAULT 0,
-  created_at TIMESTAMPTZ DEFAULT NOW(),
-  updated_at TIMESTAMPTZ DEFAULT NOW()
+  auth_id UUID,
+  username TEXT UNIQUE,
+  full_name TEXT NOT NULL DEFAULT '',
+  display_name TEXT NOT NULL DEFAULT '',
+  school_id UUID REFERENCES schools(id),
+  language TEXT NOT NULL DEFAULT 'fr' CHECK (language IN ('fr', 'en')),
+  total_points INTEGER NOT NULL DEFAULT 0,
+  current_streak INTEGER NOT NULL DEFAULT 0,
+  level TEXT NOT NULL DEFAULT 'Debutant',
+  level_progress INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Courses (seeded by admin)
-CREATE TABLE courses (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  title TEXT NOT NULL,
-  icon TEXT,
-  color TEXT,
-  total_chapters INT DEFAULT 0,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- Chapters
-CREATE TABLE chapters (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  course_id UUID NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
-  title TEXT NOT NULL,
-  position INT NOT NULL,
-  total_lessons INT DEFAULT 0,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- Lessons
-CREATE TABLE lessons (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  chapter_id UUID NOT NULL REFERENCES chapters(id) ON DELETE CASCADE,
-  title TEXT NOT NULL,
-  content_type TEXT DEFAULT 'text' CHECK (content_type IN ('text', 'video', 'quiz')),
-  position INT NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- User progress tracking
+-- 6. USER PROGRESS (lesson completion)
 CREATE TABLE user_progress (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   device_id TEXT NOT NULL,
-  lesson_id UUID NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
-  completed BOOLEAN DEFAULT FALSE,
+  lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+  completed BOOLEAN NOT NULL DEFAULT false,
   completed_at TIMESTAMPTZ,
   UNIQUE(device_id, lesson_id)
 );
 
--- AI Correction history
-CREATE TABLE corrections (
+-- 7. CORRECTION HISTORY
+CREATE TABLE correction_history (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   device_id TEXT NOT NULL,
-  exam_title TEXT,
-  score_obtained DECIMAL,
-  score_total DECIMAL,
-  appreciation TEXT,
+  exam_title TEXT NOT NULL,
+  score_obtained NUMERIC NOT NULL,
+  score_total NUMERIC NOT NULL DEFAULT 20,
+  appreciation TEXT NOT NULL DEFAULT '',
   pdf_url TEXT,
-  created_at TIMESTAMPTZ DEFAULT NOW()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Daily challenges
+-- 8. EXAM CENTERS
+CREATE TABLE exam_centers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  address TEXT NOT NULL,
+  phone TEXT,
+  capacity INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'actif' CHECK (status IN ('actif', 'inactif')),
+  type TEXT NOT NULL DEFAULT 'principal',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 9. NOTIFICATIONS
+CREATE TABLE notifications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  device_id TEXT,
+  icon TEXT NOT NULL DEFAULT 'notifications',
+  icon_color TEXT NOT NULL DEFAULT '#3b82f6',
+  title TEXT NOT NULL,
+  description TEXT NOT NULL,
+  type TEXT NOT NULL DEFAULT 'info',
+  read BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 10. DAILY CHALLENGES
 CREATE TABLE daily_challenges (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  challenge_date DATE NOT NULL UNIQUE,
-  description TEXT NOT NULL,
-  points_reward INT DEFAULT 50,
-  target_count INT DEFAULT 3,
-  subject TEXT
+  date DATE NOT NULL UNIQUE,
+  description_fr TEXT NOT NULL,
+  description_en TEXT NOT NULL,
+  challenge_type TEXT NOT NULL DEFAULT 'lessons' CHECK (challenge_type IN ('lessons', 'quizzes', 'any')),
+  target_count INTEGER NOT NULL DEFAULT 3,
+  reward_points INTEGER NOT NULL DEFAULT 50,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- 11. CHALLENGE COMPLETIONS
 CREATE TABLE challenge_completions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   device_id TEXT NOT NULL,
-  challenge_id UUID NOT NULL REFERENCES daily_challenges(id),
-  current_count INT DEFAULT 0,
-  completed BOOLEAN DEFAULT FALSE,
+  challenge_id UUID NOT NULL REFERENCES daily_challenges(id) ON DELETE CASCADE,
+  current_count INTEGER NOT NULL DEFAULT 0,
+  completed BOOLEAN NOT NULL DEFAULT false,
   completed_at TIMESTAMPTZ,
   UNIQUE(device_id, challenge_id)
 );
 
+-- 12. LEADERBOARD VIEW
+CREATE OR REPLACE VIEW leaderboard AS
+SELECT
+  device_id,
+  display_name,
+  total_points,
+  level,
+  RANK() OVER (ORDER BY total_points DESC) as rank
+FROM user_profiles
+WHERE display_name != ''
+ORDER BY total_points DESC;
+
+-- ============================================
 -- Indexes
-CREATE INDEX idx_user_progress_device ON user_progress(device_id);
-CREATE INDEX idx_corrections_device ON corrections(device_id);
+-- ============================================
 CREATE INDEX idx_chapters_course ON chapters(course_id);
 CREATE INDEX idx_lessons_chapter ON lessons(chapter_id);
+CREATE INDEX idx_lesson_contents_lesson ON lesson_contents(lesson_id);
+CREATE INDEX idx_user_progress_device ON user_progress(device_id);
+CREATE INDEX idx_user_progress_lesson ON user_progress(lesson_id);
+CREATE INDEX idx_correction_history_device ON correction_history(device_id);
+CREATE INDEX idx_notifications_device ON notifications(device_id);
+CREATE INDEX idx_daily_challenges_date ON daily_challenges(date);
+CREATE INDEX idx_challenge_completions_device ON challenge_completions(device_id);
+CREATE INDEX idx_challenge_completions_challenge ON challenge_completions(challenge_id);
 
--- ===================================
--- Seed data for MVP
--- ===================================
+-- ============================================
+-- Row Level Security (RLS)
+-- ============================================
+ALTER TABLE courses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE chapters ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lessons ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lesson_contents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_progress ENABLE ROW LEVEL SECURITY;
+ALTER TABLE correction_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE exam_centers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
 
--- Sample courses
-INSERT INTO courses (title, icon, color) VALUES
-  ('Mathématiques', 'calculator', '#3b82f6'),
-  ('Physique', 'flash', '#ef4444'),
-  ('Chimie', 'flask', '#22c55e'),
-  ('Biologie', 'leaf', '#8b5cf6'),
-  ('Français', 'book', '#f59e0b'),
-  ('Anglais', 'globe', '#06b6d4');
+-- Schools
+ALTER TABLE schools ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "read_schools" ON schools FOR SELECT USING (true);
+CREATE POLICY "insert_schools" ON schools FOR INSERT WITH CHECK (true);
 
--- Sample chapters for Maths
-INSERT INTO chapters (course_id, title, position, total_lessons)
-SELECT id, 'Chap 1 - Fonctions', 1, 10 FROM courses WHERE title = 'Mathématiques'
-UNION ALL
-SELECT id, 'Chap 2 - Dérivées', 2, 8 FROM courses WHERE title = 'Mathématiques'
-UNION ALL
-SELECT id, 'Chap 3 - Intégrales', 3, 12 FROM courses WHERE title = 'Mathématiques'
-UNION ALL
-SELECT id, 'Chap 12 - Suite Numériques', 12, 50 FROM courses WHERE title = 'Mathématiques';
+-- Public read for course content
+CREATE POLICY "read_courses" ON courses FOR SELECT USING (true);
+CREATE POLICY "read_chapters" ON chapters FOR SELECT USING (true);
+CREATE POLICY "read_lessons" ON lessons FOR SELECT USING (true);
+CREATE POLICY "read_lesson_contents" ON lesson_contents FOR SELECT USING (true);
+CREATE POLICY "read_exam_centers" ON exam_centers FOR SELECT USING (true);
 
--- Sample daily challenge
-INSERT INTO daily_challenges (challenge_date, description, points_reward, target_count, subject) VALUES
-  (CURRENT_DATE, 'Complete 3 exercices de physique', 50, 3, 'Physique');
+-- User profiles: read all, insert/update any (no auth, device-based)
+CREATE POLICY "read_profiles" ON user_profiles FOR SELECT USING (true);
+CREATE POLICY "insert_profiles" ON user_profiles FOR INSERT WITH CHECK (true);
+CREATE POLICY "update_profiles" ON user_profiles FOR UPDATE USING (true);
+
+-- User progress
+CREATE POLICY "read_progress" ON user_progress FOR SELECT USING (true);
+CREATE POLICY "insert_progress" ON user_progress FOR INSERT WITH CHECK (true);
+CREATE POLICY "update_progress" ON user_progress FOR UPDATE USING (true);
+
+-- Correction history
+CREATE POLICY "read_corrections" ON correction_history FOR SELECT USING (true);
+CREATE POLICY "insert_corrections" ON correction_history FOR INSERT WITH CHECK (true);
+
+-- Notifications
+CREATE POLICY "read_notifications" ON notifications FOR SELECT USING (true);
+CREATE POLICY "insert_notifications" ON notifications FOR INSERT WITH CHECK (true);
+CREATE POLICY "update_notifications" ON notifications FOR UPDATE USING (true);
+
+-- Daily challenges
+ALTER TABLE daily_challenges ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "read_daily_challenges" ON daily_challenges FOR SELECT USING (true);
+CREATE POLICY "insert_daily_challenges" ON daily_challenges FOR INSERT WITH CHECK (true);
+
+-- Challenge completions
+ALTER TABLE challenge_completions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "read_challenge_completions" ON challenge_completions FOR SELECT USING (true);
+CREATE POLICY "insert_challenge_completions" ON challenge_completions FOR INSERT WITH CHECK (true);
+CREATE POLICY "update_challenge_completions" ON challenge_completions FOR UPDATE USING (true);

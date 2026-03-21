@@ -15,7 +15,35 @@ export default function RootLayout() {
             name="onboarding"
             options={{ animation: "fade" }}
           />
+          <Stack.Screen
+            name="login"
+            options={{ animation: "fade" }}
+          />
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen
+            name="course/[id]"
+            options={{ animation: "slide_from_right" }}
+          />
+          <Stack.Screen
+            name="lesson/[id]"
+            options={{ animation: "slide_from_right" }}
+          />
+          <Stack.Screen
+            name="notifications"
+            options={{ animation: "slide_from_right" }}
+          />
+          <Stack.Screen
+            name="settings"
+            options={{ animation: "slide_from_right" }}
+          />
+          <Stack.Screen
+            name="history"
+            options={{ animation: "slide_from_right" }}
+          />
+          <Stack.Screen
+            name="centres"
+            options={{ animation: "slide_from_right" }}
+          />
         </Stack>
       </UserProvider>
     </LanguageProvider>

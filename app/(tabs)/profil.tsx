@@ -1,10 +1,12 @@
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
+import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../../src/constants/theme";
 import { useUser } from "../../src/contexts/UserContext";
 import { useLanguage } from "../../src/contexts/LanguageContext";
+import { PressableScale } from "../../src/components/common/PressableScale";
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
@@ -12,10 +14,11 @@ export default function ProfileScreen() {
   const { t } = useLanguage();
 
   const menuItems = [
-    { icon: "settings-outline" as const, label: "Paramètres" },
-    { icon: "help-circle-outline" as const, label: "Aide" },
-    { icon: "information-circle-outline" as const, label: "À propos" },
-    { icon: "share-outline" as const, label: "Partager l'app" },
+    { icon: "settings-outline" as const, label: t("settings"), route: "/settings" },
+    { icon: "time-outline" as const, label: t("correctionHistory"), route: "/history" },
+    { icon: "help-circle-outline" as const, label: t("help"), route: null },
+    { icon: "information-circle-outline" as const, label: t("about"), route: null },
+    { icon: "share-outline" as const, label: t("shareApp"), route: null },
   ];
 
   return (
@@ -77,11 +80,12 @@ export default function ProfileScreen() {
 
       <View style={{ padding: 20, gap: 8 }}>
         {menuItems.map((item) => (
-          <TouchableOpacity
+          <PressableScale
             key={item.label}
+            onPress={() => item.route && router.push(item.route as any)}
             style={{
               backgroundColor: COLORS.white,
-              borderRadius: 12,
+              borderRadius: 14,
               padding: 16,
               flexDirection: "row",
               alignItems: "center",
@@ -94,12 +98,12 @@ export default function ProfileScreen() {
               style={{ marginRight: 14 }}
             />
             <Text
-              style={{ flex: 1, fontSize: 15, fontWeight: "500", color: COLORS.navy }}
+              style={{ flex: 1, fontSize: 15, fontWeight: "600", color: COLORS.navy }}
             >
               {item.label}
             </Text>
             <Ionicons name="chevron-forward" size={18} color={COLORS.gray400} />
-          </TouchableOpacity>
+          </PressableScale>
         ))}
       </View>
     </View>

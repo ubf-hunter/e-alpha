@@ -1,15 +1,27 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { View, Text } from "react-native";
 import { COLORS } from "../../constants/theme";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { useUser } from "../../contexts/UserContext";
+import { fetchWeeklyActivity, WeeklyActivityData } from "../../services/appService";
 
 export function WeeklySummary() {
   const { t } = useLanguage();
+  const { deviceId } = useUser();
+  const [weeklyData, setWeeklyData] = useState<WeeklyActivityData>({
+    days: ["L", "M", "M", "J", "V", "S", "D"],
+    activity: [0, 0, 0, 0, 0, 0, 0],
+  });
 
-  const days = ["L", "M", "M", "J", "V", "S", "D"];
-  const activity = [3, 5, 2, 4, 1, 0, 0]; // Mock hours of study
+  useEffect(() => {
+    if (deviceId) {
+      fetchWeeklyActivity(deviceId)
+        .then(setWeeklyData)
+        .catch(() => {});
+    }
+  }, [deviceId]);
 
-  const maxActivity = Math.max(...activity, 1);
+  const maxActivity = Math.max(...weeklyData.activity, 1);
 
   return (
     <View style={{ marginHorizontal: 20, marginTop: 24, marginBottom: 20 }}>
@@ -40,14 +52,14 @@ export function WeeklySummary() {
           elevation: 2,
         }}
       >
-        {days.map((day, index) => (
+        {weeklyData.days.map((day, index) => (
           <View key={index} style={{ alignItems: "center" }}>
             <View
               style={{
                 width: 24,
-                height: Math.max(8, (activity[index] / maxActivity) * 60),
+                height: Math.max(8, (weeklyData.activity[index] / maxActivity) * 60),
                 backgroundColor:
-                  activity[index] > 0 ? COLORS.orange : "#e5e7eb",
+                  weeklyData.activity[index] > 0 ? COLORS.orange : "#e5e7eb",
                 borderRadius: 4,
                 marginBottom: 8,
               }}

@@ -4,16 +4,13 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { COLORS } from "../../constants/theme";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { PressableScale } from "../common/PressableScale";
 
 const topics = [
-  { key: "courses", icon: "time-outline" as const, route: "/(tabs)/cours" },
-  { key: "exams", icon: "school-outline" as const, route: "/(tabs)/epreuves" },
-  {
-    key: "ranking",
-    icon: "podium-outline" as const,
-    route: "/(tabs)/classement",
-  },
-  { key: "centers", icon: "camera-outline" as const, route: null },
+  { key: "courses", icon: "time-outline" as const, route: "/(tabs)/cours", bg: "#eef2ff" },
+  { key: "exams", icon: "school-outline" as const, route: "/(tabs)/epreuves", bg: "#fef3c7" },
+  { key: "ranking", icon: "podium-outline" as const, route: "/(tabs)/classement", bg: "#d1fae5" },
+  { key: "centers", icon: "location-outline" as const, route: "/centres", bg: "#fce7f3" },
 ];
 
 export function ExploreTopics() {
@@ -41,36 +38,38 @@ export function ExploreTopics() {
 
       <View style={{ flexDirection: "row", justifyContent: "space-around" }}>
         {topics.map((topic) => (
-          <TouchableOpacity
+          <PressableScale
             key={topic.key}
             onPress={() => topic.route && router.push(topic.route as any)}
-            style={{ alignItems: "center" }}
+            scale={0.9}
           >
-            <View
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: 28,
-                borderWidth: 2,
-                borderColor: "#e5e7eb",
-                justifyContent: "center",
-                alignItems: "center",
-                backgroundColor: COLORS.white,
-              }}
-            >
-              <Ionicons name={topic.icon} size={24} color={COLORS.navy} />
+            <View style={{ alignItems: "center" }}>
+              <View
+                style={{
+                  width: 60,
+                  height: 60,
+                  borderRadius: 30,
+                  borderWidth: 1.5,
+                  borderColor: "#e5e7eb",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  backgroundColor: topic.bg,
+                }}
+              >
+                <Ionicons name={topic.icon} size={26} color={COLORS.navy} />
+              </View>
+              <Text
+                style={{
+                  fontSize: 12,
+                  color: COLORS.gray600,
+                  marginTop: 8,
+                  fontWeight: "600",
+                }}
+              >
+                {t(topic.key)}
+              </Text>
             </View>
-            <Text
-              style={{
-                fontSize: 12,
-                color: COLORS.gray600,
-                marginTop: 8,
-                fontWeight: "500",
-              }}
-            >
-              {t(topic.key)}
-            </Text>
-          </TouchableOpacity>
+          </PressableScale>
         ))}
       </View>
     </View>

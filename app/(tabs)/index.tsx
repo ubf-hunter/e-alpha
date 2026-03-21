@@ -13,13 +13,15 @@ import { COLORS } from "../../src/constants/theme";
 export default function DashboardScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: COLORS.gray100 }}>
+      {/* Sticky Header - stays fixed at top */}
+      <Header />
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 20 }}
       >
-        {/* Navy header zone */}
+        {/* Navy zone (stats + progress) */}
         <View style={{ backgroundColor: COLORS.navy, paddingBottom: 20 }}>
-          <Header />
           <StatsRow />
           <ProgressLevel />
         </View>
